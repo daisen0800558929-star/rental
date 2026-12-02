@@ -375,14 +375,14 @@ const OWNER="daisen0800558929@gmail.com";
 const ROLES={admin:"管理員",staff:"員工",viewer:"檢視"};
 let me=null;
 // 版本檢查：手機常停在舊畫面，偵測到伺服器有新版就自動重新載入
-const APP_VER="20261120-1850";
+const APP_VER="20261202-1035";
 async function checkVer(){try{const t=await (await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"})).text();const m=t.match(/APP_VER="(\d{8}-\d{4})"/);
   if(m&&m[1]>APP_VER&&!document.getElementById("verBar")){const d=document.createElement("button");d.id="verBar";d.type="button";d.textContent="系統有新版本，點這裡更新";
     d.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:99;padding:12px 18px;border-radius:999px;border:0;background:#e5534b;color:#fff;font:inherit;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.35);white-space:nowrap";
     d.onclick=()=>location.replace(location.pathname+"?v="+encodeURIComponent(m[1]));document.body.appendChild(d)}}catch(e){}}
 if(/[?&]v=/.test(location.search))try{history.replaceState(null,"",location.pathname+location.hash)}catch(e){}
 setTimeout(checkVer,4000);setInterval(checkVer,5*60*1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer()});
-const S={equipment:[],customers:[],contracts:[],quotes:[],calls:[],staff:[],invProd:[],invDocs:[],carTasks:[],calEvents:[],hrEmp:[],hrPos:[],chArt:[],chNotes:[],chAcks:[],charter:null,hrCon:[],hrPriv:{},vision:null,hrErr:"",loaded:{equipment:false,customers:false,contracts:false,quotes:false,calls:false}};
+const S={equipment:[],customers:[],contracts:[],quotes:[],calls:[],staff:[],invProd:[],invDocs:[],carTasks:[],calEvents:[],leads:[],hrEmp:[],hrPos:[],chArt:[],chNotes:[],chAcks:[],charter:null,hrCon:[],hrPriv:{},vision:null,hrErr:"",loaded:{equipment:false,customers:false,contracts:false,quotes:false,calls:false}};
 /* 公司資料：印在報價單抬頭 */
 const COMPANY={en:"Daisen Energy Saving Undertakings Co.,Ltd.",taxId:"42950678",addr:"彰化縣彰化市自強南路537號",northTel:"03-3818478",southTel:"07-6952951",name:"大森節能事業有限公司",hotline:"0800-558-929",web:"www.daisencool.com.tw",email:"daisen0800558929@gmail.com",hq:"彰化市自強南路537號",north:"桃園市蘆竹區海湖東路372巷58號",tel:"04-7510728",hqTel:"0800-558929",fax:"04-7510738",bankName:"大森節能事業有限公司",bank:"台中銀行－鹿港分行（053-0215）",bankAcct:"062-22-1059746"};
 let db=null, canWrite=true, tab="overview", q="", filter="all";
@@ -425,7 +425,7 @@ function render(){
   updateRemind();
   $("#accTab").hidden=me?.role!=="admin";$("#accBtn").hidden=me?.role!=="admin";if(tab==="accounts"&&me?.role!=="admin")tab="overview";
   $("#newBtn").hidden=!canWrite||!["overview","contracts","equipment"].includes(tab);
-  {const T={cal:"後勤行事曆",car:"派車任務管理",car_task:"派車任務登記",dept_perm:"部門權限設定",take:"接案狀況",job_admin:"行政工作說明書",job_sales:"業務工作說明書",analysis:"ERP 內容分析",overview:"設備租賃管理",contracts:"設備租賃管理",equipment:"設備租賃管理",calls:"每日客戶通聯管理",customers:"客戶資料",inv_prod:"進銷存",inv_in:"進銷存",inv_out:"進銷存",inv_stock:"進銷存",inv_lend:"進銷存",inv_scrap:"進銷存",hr_vision:"人事管理",hr_job:"人事管理",hr_honor:"人事管理",hr_org:"人事管理",hr_emp:"人事管理",hr_pos:"人事管理",hr_con:"人事管理",quotes:"業務報價",accounts:"帳號管理"};
+  {const T={dev:"業務開發",cal:"後勤行事曆",car:"派車任務管理",car_task:"派車任務登記",dept_perm:"部門權限設定",take:"接案狀況",job_admin:"行政工作說明書",job_sales:"業務工作說明書",analysis:"ERP 內容分析",overview:"設備租賃管理",contracts:"設備租賃管理",equipment:"設備租賃管理",calls:"每日客戶通聯管理",customers:"客戶資料",inv_prod:"進銷存",inv_in:"進銷存",inv_out:"進銷存",inv_stock:"進銷存",inv_lend:"進銷存",inv_scrap:"進銷存",hr_vision:"人事管理",hr_job:"人事管理",hr_honor:"人事管理",hr_org:"人事管理",hr_emp:"人事管理",hr_pos:"人事管理",hr_con:"人事管理",quotes:"業務報價",accounts:"帳號管理"};
    if(soloTab&&soloTab===tab)T[tab]=MODULES.find(m=>m.solo&&m.go===tab)?.nm||T[tab];
    $("#pageTitle").textContent=T[tab]||"大森 ERP";document.title=(T[tab]?T[tab]+"｜":"")+"大森 ERP"}
   document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
@@ -445,6 +445,7 @@ function render(){
   if(tab.startsWith("job_"))h=viewJobDesc(tab.slice(4),true);
   if(tab==="take")h=viewTake(loading);
   if(tab==="car")h=viewCar();
+  if(tab==="dev")h=viewDev();
   if(tab==="cal")h=viewCal();
   if(tab==="car_task")h=viewCarTask();
   if(tab==="dept_perm")h=viewDeptPerm();
@@ -2958,6 +2959,7 @@ const MODULES=[
   {k:"prodcode",lb:"商品|編號",nm:"商品編號",ds:"大森 10 碼商品編號的查詢與建立",go:"inv_prod",dept:"admin",solo:true},
   {k:"jobadm",lb:"行政工作|說明書",nm:"行政工作說明書",ds:"行政部門的職責、日常工作與作業規範",go:"job_admin",dept:"admin"},
   {k:"take",lb:"接案|狀況",nm:"接案狀況",ds:"登入業務個人的接案、報價與成交分析",go:"take",dept:"sales"},
+  {k:"dev",lb:"業務|開發",nm:"業務開發",ds:"開發名單、跟進紀錄與轉正式客戶",go:"dev",dept:"sales",solo:true},
   {k:"jobsales",lb:"業務工作|說明書",nm:"業務工作說明書",ds:"業務部門的職責、日常工作與作業規範",go:"job_sales",dept:"sales"},
   {k:"deptperm",lb:"部門|權限",nm:"部門權限設定",ds:"設定每位員工可以進入哪些部門（管理員勾選）",go:"dept_perm",dept:"mgmt"}
 ];
@@ -3067,6 +3069,87 @@ function viewCar(){const td=S.carTasks.filter(t=>t.date===todayStr()&&t.status!=
   return `<div class="note" style="text-align:center">請選擇要使用的項目</div><div class="car-grid">${CAR_ITEMS.map(x=>`<button class="car-tile${x.go?"":" soon"}" type="button" data-car="${x.k}" style="--c:${x.c}"><span class="ic" aria-hidden="true">${x.ic}</span><b>${esc(x.nm)}</b><small>${esc(x.ds)}${x.k==="task"?`<br>今日 ${td} 趟`:x.go?"":"<br>建置中"}</small></button>`).join("")}</div>`}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-car]");if(!b)return;const x=CAR_ITEMS.find(i=>i.k===b.dataset.car);
   if(!x.go){toast("「"+x.nm+"」建置中，敬請期待");return}tab=x.go;q="";carF="todo";render();window.scrollTo(0,0)});
+/* ---------- 業務開發：開發名單與跟進 ---------- */
+const DEV_ST=[["新名單","mute"],["已聯絡","warn"],["有興趣","ok"],["已報價","ok"],["成交","ok"],["暫不需要","mute"],["無效名單","bad"]];
+const DEV_IND=["工廠","倉儲物流","養殖／魚池","餐廳／商業空間","學校／機關","寺廟","營造／工程","農場／畜牧","其他"];
+const DEV_SRC=["陌生電話開發","親自拜訪","轉介紹","網路詢問","展覽活動","老客戶延伸","同業合作","其他"];
+const DEV_NEED=["水冷扇","工業風扇／通風","魚池過濾設備","設備租賃","保養維修"];
+const DEV_WAY=["電話","拜訪","LINE","Email","其他"];
+let devF="todo",devAll=false;
+const devMine=l=>l.owner===me.email;
+const devOpen=l=>!["成交","暫不需要","無效名單"].includes(l.status);
+function viewDev(){
+  const t0=todayStr(),qq=nz(q.trim()),adm=isAdm();
+  const base=S.leads.filter(l=>devAll&&adm?true:devMine(l));
+  const F={todo:l=>devOpen(l)&&l.next&&l.next<=t0,open:devOpen,all:()=>true};DEV_ST.forEach(([n])=>F["s:"+n]=l=>(l.status||"新名單")===n);
+  const L=base.filter(F[devF]||F.todo).filter(l=>!qq||nz([l.company,l.contact,l.phone,l.mobile,l.addr,l.industry,l.note,l.ownerName].join(" ")).includes(qq))
+    .sort((a,b)=>String(a.next||"9999").localeCompare(String(b.next||"9999"))||String(b.updatedAt||"").localeCompare(String(a.updatedAt||"")));
+  const ym=t0.slice(0,7),cnt=k=>base.filter(F[k]).length;
+  const tiles=[["開發名單",base.length,""],["今日待跟進",base.filter(l=>devOpen(l)&&l.next===t0).length,""],["逾期未跟進",base.filter(l=>devOpen(l)&&l.next&&l.next<t0).length,"bad"],["本月成交",base.filter(l=>l.status==="成交"&&String(l.dealAt||"").slice(0,7)===ym).length,"ok"]];
+  const chip=(k,lb)=>`<button class="btn small${devF===k?" primary":""}" type="button" data-devf="${esc(k)}">${esc(lb)}（${cnt(k)}）</button>`;
+  const rows=L.map(l=>{const st=l.status||"新名單",cls=(DEV_ST.find(x=>x[0]===st)||[])[1]||"mute",late=devOpen(l)&&l.next&&l.next<t0,last=(l.logs||[]).slice(-1)[0];
+    return `<div class="row" data-lead="${esc(l.id)}" tabindex="0"><div><div class="t"><b>${esc(l.company||"（未填公司）")}</b>${l.contact?"　"+esc(l.contact):""}</div>
+      <div class="m">${[l.industry,(l.needs||[]).join("、"),l.addr,devAll&&adm&&l.ownerName?"業務 "+l.ownerName:""].filter(Boolean).map(esc).join(" · ")}</div>
+      ${last?`<div class="m" style="font-size:12.5px">${esc(last.date.replace(/-/g,"/"))} ${esc(last.way||"")}：${esc(last.text||"")}</div>`:""}
+      ${l.next&&devOpen(l)?`<div class="m" style="font-size:12.5px;${late?"color:var(--bad);font-weight:700":""}">下次跟進 ${esc(l.next.replace(/-/g,"/"))}${late?"（已逾期）":l.next===t0?"（今天）":""}</div>`:""}</div>
+      <div class="r"><span class="pill ${cls}">${esc(st)}</span>${(l.mobile||l.phone)?`<a class="btn small" href="${esc(telHref(l.mobile||l.phone))}" data-stop>📞</a>`:""}</div></div>`}).join("");
+  return `<div class="toolbar"><input id="q" placeholder="搜尋公司、聯絡人、電話、地區">${canWrite?'<button class="btn primary" type="button" data-devnew>＋ 新增開發名單</button>':""}</div>
+  ${S.colErr?.salesLeads==="permission-denied"?'<div class="banner">業務開發的資料庫權限還沒開通，名單暫時無法讀取或儲存。請管理員在 Firestore 規則加入 salesLeads。</div>':""}
+  <div class="stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:10px">${tiles.map(([n,v,c])=>`<div class="card" style="padding:12px 14px"><div class="m" style="font-size:13px">${n}</div><div style="font-size:26px;font-weight:700${c?`;color:var(--${c})`:""}">${v}</div></div>`).join("")}</div>
+  <div class="toolbar" style="gap:6px;flex-wrap:wrap">${chip("todo","待跟進")}${chip("open","進行中")}${DEV_ST.map(([n])=>chip("s:"+n,n)).join("")}${chip("all","全部")}${adm?`<label style="display:flex;align-items:center;gap:6px;margin-left:auto;font-size:14px;white-space:nowrap"><input type="checkbox" id="devAll" ${devAll?"checked":""} style="width:18px;height:18px"> 看全部業務</label>`:""}</div>
+  <div class="card list">${rows||`<div class="empty">${devF==="todo"?"今天沒有要跟進的名單 👍":"沒有符合的開發名單"}，按「＋ 新增開發名單」開始。</div>`}</div>`}
+document.addEventListener("click",e=>{if(tab!=="dev")return;
+  if(e.target.closest("[data-stop]"))return;
+  const f=e.target.closest("[data-devf]");if(f){devF=f.dataset.devf;render();return}
+  if(e.target.closest("[data-devnew]")){leadForm(null);return}
+  const r=e.target.closest("[data-lead]");if(r)leadForm(S.leads.find(l=>l.id===r.dataset.lead))});
+document.addEventListener("change",e=>{if(e.target.id==="devAll"){devAll=e.target.checked;render()}});
+function leadForm(src){
+  const isNew=!src,d=src?{...src}:{status:"新名單",next:todayStr(),needs:[]},logs=[...(d.logs||[])];
+  const canEdit=isNew||devMine(d)||isAdm();
+  const drawLogs=()=>logs.length?logs.slice().reverse().map((x,i)=>`<div style="padding:6px 0;border-top:1px solid var(--line)"><span class="mono m" style="font-size:12.5px">${esc(x.date.replace(/-/g,"/"))}</span>　<b>${esc(x.way||"")}</b>　${esc(x.text||"")}${x.by?`<span class="m" style="font-size:12px">　${esc(x.by)}</span>`:""}</div>`).join(""):'<div class="m" style="font-size:13px">還沒有跟進紀錄</div>';
+  openDlg(`<h3>${isNew?"新增開發名單":esc(d.company||"開發名單")}</h3>
+  <fieldset><legend>對象資料</legend><div class="grid2">
+    <label class="full">公司／店家名稱<input name="company" value="${esc(d.company||"")}" required></label>
+    <label>聯絡人<input name="contact" value="${esc(d.contact||"")}"></label>
+    <label>職稱<input name="title" value="${esc(d.title||"")}"></label>
+    <label>市話<input name="phone" value="${esc(d.phone||"")}" inputmode="tel"></label>
+    <label>手機<input name="mobile" value="${esc(d.mobile||"")}" inputmode="tel"></label>
+    <label class="full">地區／地址<input name="addr" value="${esc(d.addr||"")}" placeholder="例如 彰化縣和美鎮 或完整地址"></label>
+    <label>產業別<select name="industry"><option value="">請選擇</option>${DEV_IND.map(x=>opt(x,x,x===d.industry)).join("")}</select></label>
+    <label>名單來源<select name="source"><option value="">請選擇</option>${DEV_SRC.map(x=>opt(x,x,x===d.source)).join("")}</select></label>
+  </div>
+  <div style="margin-top:8px"><div class="m" style="font-size:13px;margin-bottom:4px">需求產品</div><div class="cal-labels">${DEV_NEED.map(x=>`<label style="--c:#4b8fe5"><input type="checkbox" name="needs" value="${esc(x)}"${(d.needs||[]).includes(x)?" checked":""}>${esc(x)}</label>`).join("")}</div></div></fieldset>
+  <fieldset><legend>開發進度</legend><div class="grid2">
+    <label>狀態<select name="status">${DEV_ST.map(([n])=>opt(n,n,n===(d.status||"新名單"))).join("")}</select></label>
+    <label>下次跟進日期<input type="date" name="next" value="${esc(d.next||"")}"></label>
+    <label class="full">備註<textarea name="note" rows="2" placeholder="規模、現況、決策者、預算…">${esc(d.note||"")}</textarea></label>
+  </div></fieldset>
+  <fieldset><legend>跟進紀錄</legend>
+    <div class="grid2"><label>日期<input type="date" id="lgDate" value="${todayStr()}"></label><label>方式<select id="lgWay">${DEV_WAY.map(x=>opt(x,x,x==="電話")).join("")}</select></label>
+    <label class="full">內容<textarea id="lgText" rows="2" placeholder="這次聊了什麼、對方回應、下一步"></textarea></label></div>
+    <button class="btn small" type="button" id="lgAdd">＋ 加入這筆紀錄</button><div id="lgList" style="margin-top:8px">${drawLogs()}</div>
+  </fieldset>
+  ${d.ownerName?`<div class="note">負責業務：${esc(d.ownerName)}　建立：${esc(String(d.createdAt||"").slice(0,10))}</div>`:""}
+  <div class="actions">${!isNew&&canEdit?'<button class="btn" type="button" id="ldDel" style="color:var(--bad)">刪除</button>':""}${!isNew?'<button class="btn" type="button" id="ldConv">轉為正式客戶</button>':""}<span class="spacer"></span><button class="btn" type="button" data-close>取消</button>${canEdit&&canWrite?'<button class="btn primary" type="submit">儲存</button>':""}</div>`,async fd=>{
+    const o={company:val(fd,"company"),contact:val(fd,"contact"),title:val(fd,"title"),phone:val(fd,"phone")?fmtAnyPhone(val(fd,"phone")):"",mobile:val(fd,"mobile")?fmtAnyPhone(val(fd,"mobile")):"",
+      addr:val(fd,"addr"),industry:val(fd,"industry"),source:val(fd,"source"),needs:fd.getAll("needs"),status:val(fd,"status"),next:val(fd,"next"),note:val(fd,"note"),logs};
+    if(!o.company)throw{message:"請填寫公司／店家名稱"};
+    const pend=String(form.querySelector("#lgText").value||"").trim();if(pend)o.logs=[...logs,{date:form.querySelector("#lgDate").value||todayStr(),way:form.querySelector("#lgWay").value,text:pend,by:myName()}];
+    const dup=S.leads.find(l=>l.id!==d.id&&normName(l.company)===normName(o.company));if(dup&&isNew&&!confirm(`開發名單裡已經有「${dup.company}」（負責：${dup.ownerName||dup.owner}），還要新增嗎？`))return false;
+    const now=new Date().toISOString();if(o.status==="成交"&&d.status!=="成交")o.dealAt=now;
+    if(isNew)await setDoc(doc(collection(fs,"salesLeads")),{...o,owner:me.email,ownerName:myName(),createdAt:now,updatedAt:now});
+    else await setDoc(doc(fs,"salesLeads",d.id),{...o,updatedAt:now,updatedBy:me.email},{merge:true});
+    toast(isNew?"已新增開發名單":"已儲存")});
+  const add=form.querySelector("#lgAdd");add.onclick=()=>{const t=form.querySelector("#lgText").value.trim();if(!t){toast("請輸入跟進內容");return}
+    logs.push({date:form.querySelector("#lgDate").value||todayStr(),way:form.querySelector("#lgWay").value,text:t,by:myName()});form.querySelector("#lgText").value="";form.querySelector("#lgList").innerHTML=drawLogs();
+    const st=form.elements.status;if(st.value==="新名單")st.value="已聯絡";toast("已加入，記得按「儲存」")};
+  const del=$("#ldDel");if(del)del.onclick=async()=>{if(!confirm("確定刪除這筆開發名單？"))return;try{await deleteDoc(doc(fs,"salesLeads",d.id));dlg.close();toast("已刪除")}catch(er){showErr(er)}};
+  const cv=$("#ldConv");if(cv)cv.onclick=()=>{const ex=S.customers.find(k=>normName(k.name)===normName(d.company));
+    if(ex){if(confirm(`客戶資料裡已經有「${ex.name}」，要直接開啟嗎？`)){dlg.close();setTimeout(()=>customerForm(ex),0)}return}
+    dlg.close();setDoc(doc(fs,"salesLeads",d.id),{status:"成交",dealAt:d.dealAt||new Date().toISOString(),updatedAt:new Date().toISOString()},{merge:true}).catch(()=>{});
+    setTimeout(()=>customerForm(null,{name:d.company,contact:d.contact,phone:d.phone,mobile:d.mobile,address:d.addr,note:[d.note,"（由業務開發名單轉入）"].filter(Boolean).join("\n")}),0)};
+}
 /* ---------- 後勤行事曆（類似 TimeTree 的共用月曆） ---------- */
 // 標籤（同 TimeTree）：管理員可在「標籤管理」修改名稱、顏色、順序
 const CAL_LABELS_DEF=[["打雜","#2e9e5b"],["成品／半成品組裝","#2a9d9f"],["銷貨","#3a7fc1"],["施工工程","#7a6a64"],["水冷扇出租","#6b6b6b"],["採購/取貨","#c0282d"],["水冷扇試吹","#c94a6e"],["出租收機子","#c96060"],["開會","#d4a017"],["維修","#8e6bb8"]];
@@ -3286,7 +3369,7 @@ document.addEventListener("click",e=>{const jd=e.target.closest("[data-jobdept]"
 
 /* ---------- 選擇部門 ---------- */
 // 各部門在圓形選單看得到的功能（沒列的部門顯示全部）
-const DEPT_MODS={admin:["cust","prodcode","jobadm"],sales:["cust","take","jobsales"],plant:["rental","car","cal"]};
+const DEPT_MODS={admin:["cust","prodcode","jobadm"],sales:["cust","take","dev","jobsales"],plant:["rental","car","cal"]};
 const deptMods=()=>{const ks=DEPT_MODS[curDept];return ks?MODULES.filter(m=>ks.includes(m.k)):MODULES.filter(m=>!m.dept||m.dept===curDept)};
 const DEPTS=[["admin","行政部門","#c0504d"],["sales","業務部門","#4bacc6"],["plant","廠務","#9bbb59"],["acct","會計","#f79646"],["mgmt","管理部","#8064a2"],["buy","採購","#2a78d6"]];
 let curDept="";try{curDept=localStorage.getItem("daisenDept")||""}catch(e){}
@@ -3343,6 +3426,7 @@ function startData(){
   if(canWrite)unsubs.push(onSnapshot(query(collection(fs,"signReqs"),where("status","==","signed")),snap=>snap.docs.forEach(applyRemote),err=>console.warn("signReqs",err.code)));
   {const hrSub=(col,set,admin)=>{if(admin&&me.role!=="admin")return;unsubs.push(onSnapshot(collection(fs,col),snap=>{set(snap.docs);if(!dlg.open)render()},err=>{(S.colErr=S.colErr||{})[col]=err.code;if(!dlg.open)render()}))};
    hrSub("invProducts",d=>{S.invProdLoaded=true;setTimeout(migVolt61,0);S.invProd=d.filter(x=>!x.id.startsWith("_opt_")).map(x=>({id:x.id,...x.data()}));S.invProd.forEach(p=>{if(p.fam&&p.segOpts)Object.entries(p.segOpts).forEach(([i,v])=>v?.c&&mergeSegExtra(p.fam+"__"+i,[[v.c,v.t]]))});S.dimLists={};d.filter(x=>x.id.startsWith("_opt_seg_")).forEach(x=>{const v=x.data();mergeSegExtra(x.id.slice(9),[...(v.list||[]),...Object.entries(v.items||{})],v.hidden)});d.filter(x=>x.id.startsWith("_opt_")&&!x.id.startsWith("_opt_seg_")).forEach(x=>{const k=x.id==="_opt_fanDims"?"1":x.id.replace("_opt_dims_","");S.dimLists[k]=x.data().list||[]})});
+   hrSub("salesLeads",d=>S.leads=d.map(x=>({id:x.id,...x.data()})));
    hrSub("calEvents",d=>S.calEvents=d.map(x=>({id:x.id,...x.data()})));
    hrSub("carTasks",d=>S.carTasks=d.map(x=>({id:x.id,...x.data()})));
    hrSub("invDocs",d=>S.invDocs=d.map(x=>({id:x.id,...x.data()})));

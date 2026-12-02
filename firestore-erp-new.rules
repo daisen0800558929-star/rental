@@ -12,3 +12,8 @@
     match /carTasks/{id} {
       allow read, write: if daisenStaff();
     }
+
+    // 業務開發（開發名單）
+    match /salesLeads/{id} {
+      allow read, write: if daisenStaff();
+    }
